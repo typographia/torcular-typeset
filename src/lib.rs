@@ -6,9 +6,11 @@
 //! the caller supplies a Metrics implementation and receives positions in
 //! region-local points.
 //!
-//! This is the M4 PoC.  It does not yet expose Prelum's BreakPlan or tags (see
-//! the Prelum issues): line style mapping is a sequential cursor over the
-//! input glyphs, and no hyphenation or shaping is applied.
+//! This is the M4 PoC.  Each glyph is followed by a Prelum tag carrying its
+//! index in the input glyph stream, so a placed glyph points back at the source
+//! item even when equal glyphs would be indistinguishable.  Hyphenation and
+//! shaping are not applied yet; BreakPlan's ranges take over once they insert
+//! nodes.
 
 use prelum_box::{Dimensions, Glue, GlueSetting, HList, Node, Order, Scaled, Target};
 use prelum_par::{break_lines, Params, Shape};
