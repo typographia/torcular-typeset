@@ -7,9 +7,14 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/typographia/torcular-typeset"
 rust-version = "1.88"
 
+[features]
+# Convert TypesetRegion lines to the neutral UnitPlacement shared with write.
+placement = ["dep:torcular-docmodel"]
+
 [dependencies]
 prelum-box = { git = "https://github.com/typographia/prelum-box.git", rev = "4c487d3239d44fda5defc4669be08b6936873c40" }
 prelum-par = { git = "https://github.com/typographia/prelum-par.git", rev = "e856c6804417056ae8489c1583fbd76d6bb35233" }
+torcular-docmodel = { git = "https://github.com/typographia/torcular-docmodel.git", rev = "7074cdce806d7dfbd3e1c900ce54485ac4eb2a07", optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

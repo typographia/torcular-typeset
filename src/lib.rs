@@ -15,6 +15,9 @@
 use prelum_box::{Dimensions, Glue, GlueSetting, HList, Node, Order, Scaled, Target};
 use prelum_par::{break_lines, Params, Shape};
 
+#[cfg(feature = "placement")]
+pub mod placement;
+
 /// Points in the public API.
 pub type Pt = f64;
 /// Font id, as Prelum's node model expects.
@@ -152,6 +155,8 @@ pub struct PlacedGlyph {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlacedLine {
     pub glyphs: Vec<PlacedGlyph>,
+    /// Text of the placed glyphs, with interword glue as spaces.
+    pub text: String,
     pub width: Pt,
     pub badness: i32,
     pub overfull: bool,
@@ -446,26 +451,35 @@ pub fn typeset(
         let packed_width = f64::from(packed.dims.width) / SCALED_PER_PT;
         let packed_node = Node::HList(packed);
         let mut placed = Vec::new();
+        let mut line_text = String::new();
         let mut visited = 0usize;
         visit_positions(&packed_node, &mut |node, x, baseline| {
             let meta = line_meta.get(visited).copied().flatten();
             visited += 1;
-            let Some(meta) = meta else {
-                return;
-            };
-            let Node::Glyph(glyph) = node else {
-                return;
-            };
-            placed.push(PlacedGlyph {
-                ch: meta.ch,
-                font: meta.font,
-                style: meta.style,
-                size: meta.size,
-                source: meta.source,
-                x: f64::from(x) / SCALED_PER_PT,
-                baseline: f64::from(baseline) / SCALED_PER_PT,
-                advance: f64::from(glyph.dims.width) / SCALED_PER_PT,
-            });
+            match node {
+                Node::Glue(_) => {
+                    if !line_text.is_empty() && !line_text.ends_with(' ') {
+                        line_text.push(' ');
+                    }
+                }
+                Node::Glyph(glyph) => {
+                    let Some(meta) = meta else {
+                        return;
+                    };
+                    line_text.push(meta.ch);
+                    placed.push(PlacedGlyph {
+                        ch: meta.ch,
+                        font: meta.font,
+                        style: meta.style,
+                        size: meta.size,
+                        source: meta.source,
+                        x: f64::from(x) / SCALED_PER_PT,
+                        baseline: f64::from(baseline) / SCALED_PER_PT,
+                        advance: f64::from(glyph.dims.width) / SCALED_PER_PT,
+                    });
+                }
+                _ => {}
+            }
         });
         if visited != line_meta.len() {
             return Err(TypesetError::InternalMapping);
@@ -473,6 +487,7 @@ pub fn typeset(
 
         lines.push(PlacedLine {
             glyphs: placed,
+            text: line_text.trim_end().to_string(),
             width: packed_width,
             badness: line.badness,
             overfull: line.overfull,
