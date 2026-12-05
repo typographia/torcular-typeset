@@ -1,0 +1,15 @@
+[package]
+name = "torcular-typeset"
+description = "Region-level typesetting kernel: Prelum's box/glue/Knuth-Plass over torcular regions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+prelum-box.workspace = true
+prelum-par.workspace = true
+
+[lints]
+workspace = true
