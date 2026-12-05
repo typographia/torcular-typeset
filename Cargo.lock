@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "prelum-box"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-box.git?rev=33ed6dea4cb047d5bba55ed1f9b5549841bce230#33ed6dea4cb047d5bba55ed1f9b5549841bce230"
+source = "git+https://github.com/typographia/prelum-box.git?rev=4c487d3239d44fda5defc4669be08b6936873c40#4c487d3239d44fda5defc4669be08b6936873c40"
 dependencies = [
  "prelum-input",
 ]
@@ -13,22 +13,22 @@ dependencies = [
 [[package]]
 name = "prelum-font-tfm"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-font-tfm.git?rev=0aed60076b2d5d392fd0cf9761dd387621917ad0#0aed60076b2d5d392fd0cf9761dd387621917ad0"
+source = "git+https://github.com/typographia/prelum-font-tfm.git?rev=9b47770d5c20f542beee6452e962afe4ab15982a#9b47770d5c20f542beee6452e962afe4ab15982a"
 
 [[package]]
 name = "prelum-hyphen"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-hyphen.git?rev=533ab603d4e0f0b886b96a3570d81d7da3de0141#533ab603d4e0f0b886b96a3570d81d7da3de0141"
+source = "git+https://github.com/typographia/prelum-hyphen.git?rev=2eee692e2bd1e214380757c5bb6bcc10a8571a86#2eee692e2bd1e214380757c5bb6bcc10a8571a86"
 
 [[package]]
 name = "prelum-input"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-input.git?rev=7ec3607a8be262d1ee294f48692b84c47cfed623#7ec3607a8be262d1ee294f48692b84c47cfed623"
+source = "git+https://github.com/typographia/prelum-input.git?rev=59f74734629216738791919415d5d769e51e8777#59f74734629216738791919415d5d769e51e8777"
 
 [[package]]
 name = "prelum-par"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-par.git?rev=4b3fec37edfc695d0703da103d97753e7b28393d#4b3fec37edfc695d0703da103d97753e7b28393d"
+source = "git+https://github.com/typographia/prelum-par.git?rev=e856c6804417056ae8489c1583fbd76d6bb35233#e856c6804417056ae8489c1583fbd76d6bb35233"
 dependencies = [
  "prelum-box",
  "prelum-font-tfm",

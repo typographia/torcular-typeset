@@ -8,8 +8,8 @@ repository = "https://github.com/typographia/torcular-typeset"
 rust-version = "1.88"
 
 [dependencies]
-prelum-box = { git = "https://github.com/typographia/prelum-box.git", rev = "33ed6dea4cb047d5bba55ed1f9b5549841bce230" }
-prelum-par = { git = "https://github.com/typographia/prelum-par.git", rev = "4b3fec37edfc695d0703da103d97753e7b28393d" }
+prelum-box = { git = "https://github.com/typographia/prelum-box.git", rev = "4c487d3239d44fda5defc4669be08b6936873c40" }
+prelum-par = { git = "https://github.com/typographia/prelum-par.git", rev = "e856c6804417056ae8489c1583fbd76d6bb35233" }
 
 [lints.rust]
 unsafe_code = "forbid"
