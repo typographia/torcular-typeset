@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "prelum-box"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-box.git?rev=28a0696cbe95718eff11b3fc9d4d7889a4156296#28a0696cbe95718eff11b3fc9d4d7889a4156296"
+source = "git+https://github.com/typographia/prelum-box.git?rev=33ed6dea4cb047d5bba55ed1f9b5549841bce230#33ed6dea4cb047d5bba55ed1f9b5549841bce230"
 dependencies = [
  "prelum-input",
 ]
@@ -28,7 +28,7 @@ source = "git+https://github.com/typographia/prelum-input.git?rev=7ec3607a8be262
 [[package]]
 name = "prelum-par"
 version = "0.0.1"
-source = "git+https://github.com/typographia/prelum-par.git?rev=b06d7eca7f9ff25d10cb930674f76b4235940b42#b06d7eca7f9ff25d10cb930674f76b4235940b42"
+source = "git+https://github.com/typographia/prelum-par.git?rev=4b3fec37edfc695d0703da103d97753e7b28393d#4b3fec37edfc695d0703da103d97753e7b28393d"
 dependencies = [
  "prelum-box",
  "prelum-font-tfm",
