@@ -1,15 +1,18 @@
 [package]
 name = "torcular-typeset"
 description = "Region-level typesetting kernel: Prelum's box/glue/Knuth-Plass over torcular regions"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-repository.workspace = true
-rust-version.workspace = true
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/typographia/torcular-typeset"
+rust-version = "1.88"
 
 [dependencies]
-prelum-box.workspace = true
-prelum-par.workspace = true
+prelum-box = { git = "https://github.com/typographia/prelum-box.git", rev = "28a0696cbe95718eff11b3fc9d4d7889a4156296" }
+prelum-par = { git = "https://github.com/typographia/prelum-par.git", rev = "b06d7eca7f9ff25d10cb930674f76b4235940b42" }
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
