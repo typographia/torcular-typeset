@@ -128,6 +128,8 @@ pub struct GlyphMeta {
     pub font: FontId,
     pub style: StyleId,
     pub size: Pt,
+    /// The input item that produced this glyph.
+    pub source: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -136,6 +138,8 @@ pub struct PlacedGlyph {
     pub font: FontId,
     pub style: StyleId,
     pub size: Pt,
+    /// The input item that produced this glyph.
+    pub source: usize,
     /// Region-local x, from the left edge.
     pub x: Pt,
     /// Region-local baseline, measured down from the top edge.
@@ -296,7 +300,7 @@ pub fn typeset(
 
     let mut previous_char: Option<char> = None;
     let mut previous_was_space = false;
-    for item in items {
+    for (source, item) in items.iter().enumerate() {
         match item {
             Item::Break => {
                 nodes.push(Node::penalty(EJECT_PENALTY));
@@ -339,12 +343,19 @@ pub fn typeset(
                     scaled_positive(metrics.ascent(styled.font, styled.size))?,
                     scaled_positive(metrics.descent(styled.font, styled.size))?,
                 );
+                let glyph_index = glyphs.len();
                 nodes.push(Node::glyph(styled.font, styled.ch as u32, dims));
+                // The tag is the glyph's index in the input glyph stream.  It
+                // is zero-sized, survives packing, and keeps equal glyphs on
+                // the right line distinguishable.
+                let tag = u32::try_from(glyph_index).map_err(|_| TypesetError::ValueOutOfRange)?;
+                nodes.push(Node::Tag(tag));
                 glyphs.push(GlyphMeta {
                     ch: styled.ch,
                     font: styled.font,
                     style: styled.style,
                     size: styled.size,
+                    source,
                 });
                 previous_char = Some(styled.ch);
                 previous_was_space = false;
@@ -380,29 +391,53 @@ pub fn typeset(
     let broken = break_lines(&nodes, &params, Shape::default(), None);
 
     let mut lines = Vec::with_capacity(broken.len());
-    let mut glyph_cursor = 0usize;
     for line in &broken {
-        // Map the line's glyph nodes to the input glyphs by consuming the
-        // input glyph stream in order.  Prelum's BreakPlan/Tag API will
-        // replace this cursor once the upstream issues land.
+        // Each glyph is followed by a zero-sized Node::Tag carrying its index
+        // in the glyphs vector.  The tag survives packing and stays on the
+        // glyph's line, so equal glyphs stay distinguishable and the placed
+        // glyph can point back at the input item.  BreakPlan's plain_ranges
+        // takes over once hyphenation or reshaping inserts nodes.
         let mut line_meta: Vec<Option<GlyphMeta>> = Vec::with_capacity(line.nodes.len());
+        let mut pending_glyph: Option<u32> = None;
         for node in &line.nodes {
             match node {
                 Node::Glyph(glyph) => {
-                    let meta = *glyphs
-                        .get(glyph_cursor)
-                        .ok_or(TypesetError::InternalMapping)?;
-                    if meta.ch as u32 != glyph.ch {
+                    if pending_glyph.is_some() {
                         return Err(TypesetError::InternalMapping);
                     }
-                    glyph_cursor += 1;
-                    line_meta.push(Some(meta));
+                    line_meta.push(None);
+                    pending_glyph = Some(glyph.ch);
+                }
+                Node::Tag(id) => {
+                    let Some(ch) = pending_glyph.take() else {
+                        return Err(TypesetError::InternalMapping);
+                    };
+                    let meta = *glyphs
+                        .get(*id as usize)
+                        .ok_or(TypesetError::InternalMapping)?;
+                    if meta.ch as u32 != ch {
+                        return Err(TypesetError::InternalMapping);
+                    }
+                    let index = line_meta
+                        .len()
+                        .checked_sub(1)
+                        .ok_or(TypesetError::InternalMapping)?;
+                    line_meta[index] = Some(meta);
+                    line_meta.push(None);
                 }
                 Node::Ligature(_) | Node::Word(_) => {
                     return Err(TypesetError::InternalMapping);
                 }
-                _ => line_meta.push(None),
+                _ => {
+                    if pending_glyph.is_some() {
+                        return Err(TypesetError::InternalMapping);
+                    }
+                    line_meta.push(None);
+                }
             }
+        }
+        if pending_glyph.is_some() {
+            return Err(TypesetError::InternalMapping);
         }
 
         let packed = HList::packed(line.nodes.clone(), Target::To(params.width));
@@ -424,6 +459,7 @@ pub fn typeset(
                 font: meta.font,
                 style: meta.style,
                 size: meta.size,
+                source: meta.source,
                 x: f64::from(x) / SCALED_PER_PT,
                 baseline: f64::from(baseline) / SCALED_PER_PT,
                 advance: f64::from(glyph.dims.width) / SCALED_PER_PT,
@@ -528,6 +564,49 @@ mod tests {
         assert!(out.lines.iter().all(|line| line.glyphs.len() == 2));
         assert_eq!(out.lines[0].glyphs[0].x, 0.0);
         assert_eq!(out.lines[0].glyphs[1].x, 10.0);
+    }
+
+    #[test]
+    fn placed_glyphs_point_back_to_their_input_items() {
+        let out = typeset(
+            RegionBox {
+                width: 30.0,
+                height: 100.0,
+            },
+            &ParagraphStyle::default(),
+            &chars("aa aa aa", 10.0),
+            &mono(10.0),
+        )
+        .expect("typeset");
+        let sources: Vec<Vec<usize>> = out
+            .lines
+            .iter()
+            .map(|line| line.glyphs.iter().map(|glyph| glyph.source).collect())
+            .collect();
+        // The spaces are items 2 and 5, so the second line starts at 3.
+        assert_eq!(sources, vec![vec![0, 1], vec![3, 4], vec![6, 7]]);
+    }
+
+    #[test]
+    fn a_penalty_does_not_shift_the_source_index() {
+        let mut items = chars("aaaa", 10.0);
+        items.insert(2, Item::Penalty(0));
+        let out = typeset(
+            RegionBox {
+                width: 25.0,
+                height: 100.0,
+            },
+            &ParagraphStyle::default(),
+            &items,
+            &mono(10.0),
+        )
+        .expect("typeset");
+        let sources: Vec<Vec<usize>> = out
+            .lines
+            .iter()
+            .map(|line| line.glyphs.iter().map(|glyph| glyph.source).collect())
+            .collect();
+        assert_eq!(sources, vec![vec![0, 1], vec![3, 4]]);
     }
 
     #[test]
